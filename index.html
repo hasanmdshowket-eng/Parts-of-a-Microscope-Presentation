@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Microscope Lab — Interactive Presentation (v2)</title>
+<style>
+  :root{
+    --bg:#f7fafc;        /* very light */
+    --panel:#ffffff;     /* cards */
+    --ink:#1f2937;       /* text */
+    --muted:#64748b;     /* secondary text */
+    --accent:#2563eb;    /* primary */
+    --accent-2:#10b981;  /* success */
+    --warn:#f59e0b;      /* warning */
+    --danger:#ef4444;    /* danger */
+    --border:#e5e7eb;    /* borders */
+    --radius:18px;
+    --shadow:0 10px 20px rgba(31,41,55,.08), 0 2px 6px rgba(31,41,55,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family: Georgia, "Times New Roman", Times, serif; line-height:1.5}
+  a{color:var(--accent)}
+  .app{max-width:1100px; margin:0 auto; padding:20px}
+  header{background:linear-gradient(135deg,#fff 0%,#eef5ff 100%); border:1px solid var(--border); border-radius:24px; padding:18px 20px; box-shadow:var(--shadow); display:grid; grid-template-columns: 56px 1fr auto; gap:14px; align-items:center}
+  .logo{width:56px; height:56px; border-radius:14px; display:grid; place-items:center; background:#ecf2ff; border:1px solid var(--border); font-size:30px}
+  .title h1{margin:0; font-size:24px}
+  .title p{margin:2px 0 0; color:var(--muted); font-size:14px}
+  .progress{font-size:14px; color:var(--muted)}
+  .nav{display:flex; gap:10px; margin:16px 0 0; flex-wrap:wrap; align-items:center}
+  button{appearance:none; border:1px solid var(--border); background:var(--panel); padding:10px 14px; border-radius:12px; cursor:pointer; font-size:15px; transition:.2s transform ease, .2s box-shadow ease, .2s background ease}
+  button.primary{background:var(--accent); color:#fff; border-color:transparent}
+  button.ghost{background:transparent}
+  button:hover{transform:translateY(-1px); box-shadow:var(--shadow)}
+  button:focus{outline:3px solid rgba(37,99,235,.3); outline-offset:2px}
+  .tag{font-size:12px; padding:2px 8px; background:#eef2ff; border:1px solid var(--border); border-radius:20px}
+  .deck{margin-top:16px}
+  .slide{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); display:none}
+  .slide.active{display:block}
+  .slide h2{margin-top:0; font-size:22px}
+  .twocol{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+  @media (max-width:900px){ .twocol{grid-template-columns:1fr} }
+  .card{background:#fbfdff; border:1px solid var(--border); border-radius:16px; padding:14px}
+  .list{margin:0; padding:0 0 0 18px}
+  .hint{font-size:14px; color:var(--muted)}
+  .hr{height:1px; background:var(--border); margin:16px 0}
+  .board{display:grid; grid-template-columns: 2fr 3fr; gap:16px; align-items:center}
+  @media (max-width:900px){ .board{grid-template-columns:1fr} }
+  .svgwrap{background:#f3f6ff; border:1px solid var(--border); border-radius:16px; padding:10px; position:relative}
+  .info{background:#fff; border:1px solid var(--border); border-radius:16px; padding:12px; min-height:160px}
+  .pill{display:inline-block; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:#fff; font-size:12px; margin:4px 6px 0 0}
+  .legend{margin-top:8px}
+  .hot{cursor:pointer}
+  .hot:hover{ filter:brightness(.92) }
+  .badge{ display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:#e8f7ef; border:1px solid #cdecd9; color:#0b7a43; }
+  .focus-wrap{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  @media (max-width:900px){ .focus-wrap{grid-template-columns:1fr} }
+  .micropanel{background:#f9fafb; border:1px solid var(--border); border-radius:16px; padding:12px}
+  .imgbox{background:#fff; border:1px dashed var(--border); border-radius:12px; padding:8px; display:grid; place-items:center; min-height:260px}
+  .range{width:100%}
+  label{font-weight:600; font-size:14px}
+  input[type="text"], input[type="date"], textarea, select{width:100%; padding:10px 12px; border-radius:12px; border:1px solid var(--border); background:#fff; font-size:15px}
+  textarea{min-height:110px}
+  table{ width:100%; border-collapse:separate; border-spacing:0; margin-top:8px }
+  th,td{ border:1px solid var(--border); padding:8px 10px }
+  th{ background:#f7fbff; text-align:left }
+  .small{font-size:12px; color:var(--muted)}
+  .drawwrap{ background:#fff; border:1px solid var(--border); border-radius:16px; padding:10px }
+  canvas{ width:100%; height:280px; border:1px dashed var(--border); border-radius:12px; display:block }
+  .q{ padding:12px; border:1px solid var(--border); border-radius:12px; margin:12px 0; background:#fff }
+  .q.correct{ border-color:#cdecd9; background:#f1fbf5 }
+  .q.wrong{ border-color:#f8d2d2; background:#fff6f6 }
+  .actions{ display:flex; gap:10px; flex-wrap:wrap }
+  @media print{ header, .nav, .progress{display:none!important} body{background:#fff} .slide{display:block; page-break-inside:avoid; box-shadow:none; border:none} }
+</style>
+</head>
+<body>
+<div class="app" role="application" aria-label="Microscope Lab interactive presentation">
+  <header>
+    <div class="logo" aria-hidden="true">🔬</div>
+    <div class="title">
+      <h1>Experiment 2 — Introduction to the Microscope</h1>
+      <p class="hint">Learn the parts (one slide each), practice focusing, then complete your lab report.</p>
+      <div class="nav" aria-label="Navigation controls">
+        <button id="prev" class="ghost" aria-label="Previous slide" type="button">◀ Previous</button>
+        <button id="next" class="primary" aria-label="Next slide" type="button">Next ▶</button>
+        <span class="tag" id="progressTag" aria-live="polite">Slide 1 / 24</span>
+        <span class="tag">Keyboard: ← →</span>
+      </div>
+    </div>
+    <div class="progress" id="progressText">Module: Overview → Parts (slides) → Focus → Lab Report → Quiz → Export</div>
+  </header>
+
+  <div class="deck" id="deck">
+
+    <!-- 1: Welcome & Objectives -->
+    <section class="slide active" data-title="Welcome & Objectives">
+      <h2>Welcome & Objectives</h2>
+      <div class="twocol">
+        <div class="card">
+          <p>By the end of this mini-lesson you will be able to:</p>
+          <ul class="list">
+            <li>Identify the main parts of a <strong>compound light microscope</strong> and explain their functions.</li>
+            <li>Prepare a <strong>wet mount</strong> of an onion cell safely and correctly.</li>
+            <li>Use <em>coarse</em> and <em>fine</em> focus to obtain a sharp image.</li>
+            <li>Record observations and complete a neat lab report.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p><strong>Safety First ✅</strong></p>
+          <ul class="list">
+            <li>Carry the microscope with <strong>two hands</strong> (arm + base).</li>
+            <li>Handle <strong>slides/coverslips</strong> gently — they can break and cut.</li>
+            <li>Use <strong>iodine</strong> carefully — it stains skin and clothing.</li>
+          </ul>
+          <p class="hint">You can print any time (Ctrl/Cmd+P) or use the Export slide.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2: Interactive Overview (kept) -->
+    <section class="slide" data-title="Parts: Interactive Overview">
+      <h2>Meet the Microscope: Interactive Overview</h2>
+      <div class="board">
+        <div class="svgwrap" aria-label="Simplified microscope diagram with clickable parts">
+          <svg id="scope" viewBox="0 0 360 420" role="img" aria-labelledby="svgtitle svgdesc">
+            <title id="svgtitle">Microscope Diagram</title>
+            <desc id="svgdesc">Click on a part to learn its name and function.</desc>
+            <rect class="hot" data-part="Base" x="40" y="360" width="220" height="30" fill="#c7d2fe" stroke="#94a3b8"/>
+            <path class="hot" data-part="Arm" d="M120 340 C 80 260, 120 220, 160 180 L 200 170 L 210 190 C 180 220, 150 270, 140 340 Z" fill="#d1fae5" stroke="#94a3b8"/>
+            <rect class="hot" data-part="Body Tube" x="200" y="120" width="22" height="80" fill="#fee2e2" stroke="#94a3b8"/>
+            <rect class="hot" data-part="Eyepiece (Ocular Lens)" x="195" y="90" width="32" height="30" fill="#fde68a" stroke="#94a3b8"/>
+            <circle class="hot" data-part="Revolving Nosepiece" cx="211" cy="200" r="12" fill="#e9d5ff" stroke="#94a3b8"/>
+            <rect class="hot" data-part="Objective (Low)" x="200" y="212" width="10" height="28" fill="#bfdbfe" stroke="#94a3b8"/>
+            <rect class="hot" data-part="Objective (Medium)" x="212" y="212" width="10" height="36" fill="#93c5fd" stroke="#94a3b8"/>
+            <rect class="hot" data-part="Objective (High)" x="224" y="212" width="10" height="48" fill="#60a5fa" stroke="#94a3b8"/>
+            <rect class="hot" data-part="Stage" x="100" y="250" width="180" height="18" fill="#fef9c3" stroke="#94a3b8"/>
+            <rect class="hot" data-part="Stage Clips" x="110" y="248" width="24" height="6" fill="#ddd" stroke="#94a3b8"/>
+            <rect class="hot" data-part="Stage Clips" x="236" y="248" width="24" height="6" fill="#ddd" stroke="#94a3b8"/>
+            <circle class="hot" data-part="Diaphragm/Condenser" cx="190" cy="272" r="10" fill="#fbcfe8" stroke="#94a3b8"/>
+            <circle class="hot" data-part="Coarse Adjustment" cx="110" cy="270" r="16" fill="#fecaca" stroke="#94a3b8"/>
+            <circle class="hot" data-part="Fine Adjustment" cx="92" cy="286" r="10" fill="#fca5a5" stroke="#94a3b8"/>
+            <circle class="hot" data-part="Light Source" cx="210" cy="352" r="12" fill="#fde68a" stroke="#94a3b8"/>
+          </svg>
+        </div>
+        <div class="info" id="partInfo" aria-live="polite">
+          <p><span class="badge">Tip</span> Click a colored part to see its name and function. Then step through the <strong>Part-by-Part</strong> slides next.</p>
+          <div class="legend" id="legend"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PART-BY-PART SLIDES (one per part) -->
+    <section class="slide" data-title="Eyepiece (Ocular)">
+      <h2>Eyepiece (Ocular Lens) 👁️</h2>
+      <ul class="list">
+        <li><strong>Description:</strong> The lens at the top that you look through (often 10×).</li>
+        <li><strong>Function:</strong> Further magnifies the image produced by the objective lens.</li>
+        <li><strong>Use Tip:</strong> Keep eyes relaxed; adjust interpupillary distance if available.</li>
+      </ul>
+    </section>
+
+    <section class="slide" data-title="Body Tube">
+      <h2>Body Tube ⎯ Optical Path</h2>
+      <ul class="list">
+        <li><strong>Description:</strong> The tube that maintains proper distance between eyepiece and objective.</li>
+        <li><strong>Function:</strong> Aligns optics to form a clear image.</li>
+        <li><strong>Use Tip:</strong> Avoid touching—keep optics clean.</li>
+      </ul>
+    </section>
+
+    <section class="slide" data-title="Revolving Nosepiece">
+      <h2>Revolving Nosepiece 🔄</h2>
+      <ul class="list">
+        <li><strong>Description:</strong> Rotating disk that holds the objective lenses.</li>
+        <li><strong>Function:</strong> Switches magnification levels quickly.</li>
+        <li><strong>Use Tip:</strong> Turn until the lens clicks into place.</li>
+      </ul>
+    </section>
+
+    <section class="slide" data-title="Objective Low">
+      <h2>Objective Lens — Low Power 🔎</h2>
+      <ul class="list">
+        <li><strong>Description:</strong> Shortest objective (e.g., 4×).</li>
+        <li><strong>Function:</strong> Wide field of view for scanning and locating the specimen.</li>
+        <li><strong>Use Tip:</strong> <em>Start here</em> before moving to higher magnifications.</li>
+      </ul>
+    </section>
+
+    <section class="slide" data-title="Objective Medium">
+      <h2>Objective Lens — Medium Power</h2>
+      <ul class="list">
+        <li><strong>Description:</strong> Intermediate magnification (e.g., 10×).</li>
+        <li><strong>Function:</strong> Adds detail once the specimen is centered.</li>
+        <li><strong>Use Tip:</strong> Re-center and re-focus using coarse then fine adjustments.</li>
+      </ul>
+    </section>
+
+    <section class="slide" data-title="Objective High">
+      <h2>Objective Lens — High Power 🔬</h2>
+      <ul class="list">
+        <li><strong>Description:</strong> Highest dry objective (e.g., 40×).</li>
+        <li><strong>Function:</strong> Fine details of cells and structures.</li>
+        <li><strong>Use Tip:</strong> <strong>Only</strong> use the <em>fine</em> adjustment to avoid breaking the slide.</li>
+      </ul>
+    </section>
+
+    <section class="slide" data-title="Stage">
+      <h2>Stage ⬛ Specimen Platform</h2>
+      <ul class="list">
+        <li><strong>Description:</strong> Flat platform where the slide sits.</li>
+        <li><strong>Function:</strong> Positions the specimen under the objective.</li>
+        <li><strong>Use Tip:</strong> Keep the slide flush and centered.</li>
+      </ul>
+    </section>
+
+    <section class="slide" data-title="Stage Clips">
+      <h2>Stage Clips 🧲</h2>
+      <ul class="list">
+        <li><strong>Description:</strong> Metal clips that hold the slide in place.</li>
+        <li><strong>Function:</strong> Prevents slide movement during focusing.</li>
+        <li><strong>Use Tip:</strong> Secure gently to avoid scratching.</li>
+      </ul>
+    </section>
+
+    <section class="slide" data-title="Diaphragm/Condenser">
+      <h2>Diaphragm / Condenser ☀️</h2>
+      <ul class="list">
+        <li><strong>Description:</strong> Aperture and lenses beneath the stage.</li>
+        <li><strong>Function:</strong> Controls and focuses light for contrast and clarity.</li>
+        <li><strong>Use Tip:</strong> If the image is washed out, reduce the aperture slightly.</li>
+      </ul>
+    </section>
+
+    <section class="slide" data-title="Coarse Adjustment">
+      <h2>Coarse Adjustment 🎚️ (Big Moves)</h2>
+      <ul class="list">
+        <li><strong>Description:</strong> Large focus knob.</li>
+        <li><strong>Function:</strong> Rapidly moves the stage for rough focus.</li>
+        <li><strong>Use Tip:</strong> Use only on low/medium power.</li>
+      </ul>
+    </section>
+
+    <section class="slide" data-title="Fine Adjustment">
+      <h2>Fine Adjustment 🎛️ (Precise)</h2>
+      <ul class="list">
+        <li><strong>Description:</strong> Small focus knob.</li>
+        <li><strong>Function:</strong> Sharpens the image carefully.</li>
+        <li><strong>Use Tip:</strong> Essential at high power.</li>
+      </ul>
+    </section>
+
+    <section class="slide" data-title="Arm">
+      <h2>Arm 🦴 Support</h2>
+      <ul class="list">
+        <li><strong>Description:</strong> Curved support connecting base to body.</li>
+        <li><strong>Function:</strong> Structural stability and safe handling point.</li>
+        <li><strong>Use Tip:</strong> Carry with one hand on the arm and the other under the base.</li>
+      </ul>
+    </section>
+
+    <section class="slide" data-title="Base">
+      <h2>Base 🧱 Foundation</h2>
+      <ul class="list">
+        <li><strong>Description:</strong> Bottom support of the microscope.</li>
+        <li><strong>Function:</strong> Stability; may house electronics.</li>
+        <li><strong>Use Tip:</strong> Keep flat on the bench; avoid cords pulling.</li>
+      </ul>
+    </section>
+
+    <section class="slide" data-title="Light Source">
+      <h2>Light Source 💡</h2>
+      <ul class="list">
+        <li><strong>Description:</strong> Lamp or mirror providing illumination.</li>
+        <li><strong>Function:</strong> Sends light through the specimen.</li>
+        <li><strong>Use Tip:</strong> Adjust brightness in combination with the diaphragm.</li>
+      </ul>
+    </section>
+
+    <!-- Materials & Setup -->
+    <section class="slide" data-title="Materials & Setup">
+      <h2>Materials & Setup</h2>
+      <div class="twocol">
+        <div class="card">
+          <ul class="list">
+            <li>Microscope, glass slide, coverslip, dropper, forceps</li>
+            <li>Onion, water, <em>iodine solution</em>, safety goggles</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p><strong>Wet Mount Steps</strong></p>
+          <ol class="list">
+            <li>Place a drop of water on the slide. Add a thin onion skin.</li>
+            <li>Add a drop of iodine.</li>
+            <li>Lower the coverslip at <strong>45°</strong> to avoid bubbles.</li>
+          </ol>
+          <p class="hint">Handle the coverslip by the edges.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Procedure -->
+    <section class="slide" data-title="Procedure: Focus & Observe">
+      <h2>Focus & Observe</h2>
+      <div class="twocol">
+        <div class="card">
+          <ol class="list">
+            <li>Start with the <strong>lowest power objective</strong>.</li>
+            <li>Use the <strong>coarse knob</strong> to bring the image into view.</li>
+            <li>Switch to higher power; use the <strong>fine knob only</strong>.</li>
+          </ol>
+          <p class="hint">Never use coarse focus on high power — you could crack the slide.</p>
+        </div>
+        <div class="card">
+          <p><strong>Goal:</strong> Find neat <em>brick-like</em> onion cells with clear cell walls and (if visible) nuclei.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Focus Simulator -->
+    <section class="slide" data-title="Focus Simulator">
+      <h2>Practice: Focus Simulator</h2>
+      <div class="focus-wrap">
+        <div class="micropanel">
+          <div class="imgbox">
+            <svg id="onionSVG" viewBox="0 0 400 260" style="max-width:100%">
+              <defs>
+                <filter id="blurFilter"><feGaussianBlur in="SourceGraphic" stdDeviation="4"/></filter>
+              </defs>
+              <g id="cells"></g>
+            </svg>
+          </div>
+          <p class="small">Use the knobs below. Coarse changes in big steps; fine in small steps. Your target blur is <strong>0</strong>.</p>
+        </div>
+        <div class="micropanel">
+          <label for="mag">Objective Power</label>
+          <select id="mag">
+            <option value="low">Low</option>
+            <option value="med">Medium</option>
+            <option value="high">High</option>
+          </select>
+          <div class="hr"></div>
+          <label>Coarse Adjustment</label>
+          <input id="coarse" type="range" min="0" max="8" step="1" value="4" class="range" />
+          <label>Fine Adjustment</label>
+          <input id="fine" type="range" min="0" max="8" step="0.2" value="4" class="range" />
+          <p id="focusRead" class="hint">Blur: 4.0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lab Report — Header & Hypothesis -->
+    <section class="slide" data-title="Lab Report: Header & Hypothesis">
+      <h2>Lab Report (Part B): Header & Hypothesis</h2>
+      <div class="twocol">
+        <div class="card">
+          <div class="twocol">
+            <div>
+              <label for="student">Student Name</label>
+              <input id="student" type="text" placeholder="Full name"/>
+            </div>
+            <div>
+              <label for="date">Date</label>
+              <input id="date" type="date"/>
+            </div>
+          </div>
+          <div style="margin-top:10px">
+            <label for="hypo">Hypothesis</label>
+            <textarea id="hypo" placeholder="What cell structures do you expect to see after staining?"></textarea>
+          </div>
+        </div>
+        <div class="card">
+          <p><strong>Hint:</strong> Think about plant cell features: cell wall, cytoplasm, nucleus. Iodine helps some parts stand out.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lab Report — Observations Table -->
+    <section class="slide" data-title="Lab Report: Observations">
+      <h2>Lab Report: Observations</h2>
+      <div class="card">
+        <table aria-label="Observations table">
+          <thead>
+            <tr><th>Feature</th><th>Description Hints</th><th>Your Description</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Shape of Cells</td>
+              <td><span class="small">round, square, rectangular?</span></td>
+              <td contenteditable="true" data-field="shape"></td>
+            </tr>
+            <tr>
+              <td>Arrangement</td>
+              <td><span class="small">neat rows like bricks, or scattered?</span></td>
+              <td contenteditable="true" data-field="arrangement"></td>
+            </tr>
+            <tr>
+              <td>Color</td>
+              <td><span class="small">what color did iodine stain different parts?</span></td>
+              <td contenteditable="true" data-field="color"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Draw the Onion Cells -->
+    <section class="slide" data-title="Draw Your Onion Cells">
+      <h2>Diagram (High Power): Draw & Label</h2>
+      <div class="drawwrap">
+        <canvas id="pad" width="900" height="450" aria-label="Drawing canvas for onion cells"></canvas>
+        <div class="actions">
+          <button id="pen" type="button">✏️ Pen</button>
+          <button id="erase" type="button">🧽 Eraser</button>
+          <input id="size" type="range" min="1" max="18" step="1" value="3" />
+          <button id="clear" type="button">Clear</button>
+          <button id="savePNG" class="primary" type="button">Download Drawing (PNG)</button>
+        </div>
+        <p class="hint">Label: Cell Wall, Nucleus, Cytoplasm.</p>
+      </div>
+    </section>
+
+    <!-- Analysis Qs + Quick Quiz -->
+    <section class="slide" data-title="Analysis & Quiz">
+      <h2>Analysis & Discussion + Quick Quiz</h2>
+      <div class="twocol">
+        <div class="card">
+          <label>Why place the coverslip at 45°?</label>
+          <textarea id="q1" placeholder="Reason..."></textarea>
+          <label>Why add iodine?</label>
+          <textarea id="q2" placeholder="Reason..."></textarea>
+          <label>Function of the plant cell wall?</label>
+          <textarea id="q3" placeholder="Function..."></textarea>
+        </div>
+        <div class="card" id="quiz">
+          <div class="q" data-answer="B">
+            <p><strong>1.</strong> Which knob do you use first at low power?</p>
+            <label><input type="radio" name="q1r" value="A"> Fine adjustment</label><br>
+            <label><input type="radio" name="q1r" value="B"> Coarse adjustment</label><br>
+            <label><input type="radio" name="q1r" value="C"> Diaphragm</label>
+          </div>
+          <div class="q" data-answer="C">
+            <p><strong>2.</strong> Which part controls the amount of light?</p>
+            <label><input type="radio" name="q2r" value="A"> Stage</label><br>
+            <label><input type="radio" name="q2r" value="B"> Arm</label><br>
+            <label><input type="radio" name="q2r" value="C"> Diaphragm/Condenser</label>
+          </div>
+          <div class="q" data-answer="A">
+            <p><strong>3.</strong> The lens you look through is the...</p>
+            <label><input type="radio" name="q3r" value="A"> Eyepiece (ocular)</label><br>
+            <label><input type="radio" name="q3r" value="B"> Objective</label><br>
+            <label><input type="radio" name="q3r" value="C"> Nosepiece</label>
+          </div>
+          <button id="checkQuiz" class="primary" type="button">Check Quiz</button>
+          <p id="quizScore" class="hint" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Export & Finish -->
+    <section class="slide" data-title="Export & Finish">
+      <h2>Finish: Export Your Lab Report</h2>
+      <div class="card">
+        <p>Review your inputs, then export as a Word-compatible file (.doc) or print to PDF. <strong>No data is stored</strong> after you close this page.</p>
+        <div class="actions">
+          <button id="exportDoc" class="primary" type="button">Download Lab Report (.doc)</button>
+          <button id="printBtn" type="button">Print / Save as PDF</button>
+          <button id="resetAll" class="ghost" type="button">Reset Session</button>
+        </div>
+        <p id="exportMsg" class="hint" aria-live="polite"></p>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+// ---------- Slide Deck Controls ----------
+const slides = Array.from(document.querySelectorAll('.slide'));
+let idx = 0;
+const prevBtn = document.getElementById('prev');
+const nextBtn = document.getElementById('next');
+const progressTag = document.getElementById('progressTag');
+function show(i){
+  idx = Math.max(0, Math.min(slides.length-1, i));
+  slides.forEach((s,j)=>s.classList.toggle('active', j===idx));
+  progressTag.textContent = `Slide ${idx+1} / ${slides.length}`;
+  prevBtn.disabled = idx===0; nextBtn.disabled = idx===slides.length-1;
+}
+prevBtn.onclick = ()=>show(idx-1);
+nextBtn.onclick = ()=>show(idx+1);
+window.addEventListener('keydown', e=>{ if(e.key==='ArrowRight') show(idx+1); if(e.key==='ArrowLeft') show(idx-1); });
+
+// ---------- Microscope Parts Info (for the overview slide) ----------
+const partDescriptions = {
+  'Eyepiece (Ocular Lens)':'The lens you look through (usually 10×). It magnifies the image formed by the objective.',
+  'Body Tube':'Holds lenses at the correct distance to form a clear image.',
+  'Revolving Nosepiece':'Rotates to switch between objective lenses.',
+  'Objective (Low)':'Short lens for scanning; start here to find the specimen.',
+  'Objective (Medium)':'Provides more detail with a narrower field of view.',
+  'Objective (High)':'High magnification; use **fine** adjustment only to prevent damage.',
+  'Stage':'Platform that supports the slide.',
+  'Stage Clips':'Hold the slide in place on the stage.',
+  'Diaphragm/Condenser':'Controls and focuses light to improve contrast.',
+  'Coarse Adjustment':'Large knob for big focus changes at low power.',
+  'Fine Adjustment':'Small knob for sharp focus, especially at high power.',
+  'Arm':'Support for carrying; connects base to upper parts.',
+  'Base':'Bottom support; often houses the light source.',
+  'Light Source':'Illuminates the specimen from below.'
+};
+const info = document.getElementById('partInfo');
+const legend = document.getElementById('legend');
+const scope = document.getElementById('scope');
+if(scope){
+  scope.addEventListener('click', e=>{
+    const part = e.target.dataset.part; if(!part) return;
+    const text = partDescriptions[part] || '—';
+    info.innerHTML = `<h3 style="margin:0 0 6px">${part}</h3><p>${text}</p>`;
+    const pill = document.createElement('span'); pill.className = 'pill'; pill.textContent = part;
+    if(!Array.from(legend.children).some(n=>n.textContent===part)) legend.appendChild(pill);
+  });
+}
+
+// ---------- Focus Simulator ----------
+const onionSVG = document.getElementById('onionSVG');
+if(onionSVG){
+  const cellsG = document.getElementById('cells');
+  function drawCells(){
+    let out=''; const cols=8, rows=4; const cw=48, ch=40; const offx=30, offy=30;
+    for(let r=0;r<rows;r++){
+      for(let c=0;c<cols;c++){
+        const x=offx+c*(cw+3), y=offy+r*(ch+3);
+        out += `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="#fff" stroke="#cbd5e1"/>`;
+        out += `<circle cx="${x+cw/2}" cy="${y+ch/2}" r="5" fill="#111827"/>`;
+      }
+    }
+    cellsG.innerHTML = out;
+  }
+  drawCells();
+  const coarse = document.getElementById('coarse');
+  const fine = document.getElementById('fine');
+  const mag = document.getElementById('mag');
+  const focusRead = document.getElementById('focusRead');
+  function updateBlur(){
+    const c = Number(coarse.value), f = Number(fine.value);
+    const base = (c + f)/2; // 0..8
+    const sens = mag.value==='low'?1 : mag.value==='med'?1.2 : 1.5;
+    const blur = Math.max(0, (8-base)/sens).toFixed(1);
+    focusRead.textContent = `Blur: ${blur}`;
+    let fil = onionSVG.querySelector('#blurFilter feGaussianBlur');
+    fil.setAttribute('stdDeviation', blur);
+  }
+  coarse.addEventListener('input', updateBlur);
+  fine.addEventListener('input', updateBlur);
+  mag.addEventListener('change', updateBlur);
+  updateBlur();
+}
+
+// ---------- Drawing Pad ----------
+const pad = document.getElementById('pad');
+if(pad){
+  const ctx = pad.getContext('2d');
+  let drawing=false, erase=false, last=[0,0];
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,pad.width,pad.height); ctx.fillStyle = '#111827';
+  ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=3;
+  function pos(e){ const rect = pad.getBoundingClientRect(); const x=(e.touches?e.touches[0].clientX:e.clientX)-rect.left; const y=(e.touches?e.touches[0].clientY:e.clientY)-rect.top; const scaleX=pad.width/rect.width; const scaleY=pad.height/rect.height; return [x*scaleX, y*scaleY]; }
+  function start(e){ drawing=true; last=pos(e); }
+  function move(e){ if(!drawing) return; const [x,y]=pos(e); ctx.strokeStyle = erase? '#ffffff' : '#111827'; ctx.lineWidth = Number(document.getElementById('size').value); ctx.beginPath(); ctx.moveTo(last[0],last[1]); ctx.lineTo(x,y); ctx.stroke(); last=[x,y]; }
+  function end(){ drawing=false }
+  pad.addEventListener('mousedown', start); pad.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
+  pad.addEventListener('touchstart', start, {passive:true}); pad.addEventListener('touchmove', move, {passive:true}); pad.addEventListener('touchend', end);
+  document.getElementById('pen').onclick = ()=>{ erase=false };
+  document.getElementById('erase').onclick = ()=>{ erase=true };
+  document.getElementById('clear').onclick = ()=>{ ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,pad.width,pad.height); ctx.fillStyle='#111827'; };
+  document.getElementById('savePNG').onclick = ()=>{ const url = pad.toDataURL('image/png'); const a=document.createElement('a'); a.href=url; a.download=`OnionCell-Diagram.png`; document.body.appendChild(a); a.click(); a.remove(); };
+}
+
+// ---------- Quiz ----------
+function gradeQuiz(){
+  let correct=0, total=0;
+  document.querySelectorAll('#quiz .q').forEach(block=>{
+    total++; const ans = block.dataset.answer; const picked = block.querySelector('input[type="radio"]:checked');
+    block.classList.remove('correct','wrong');
+    if(picked && picked.value===ans){ correct++; block.classList.add('correct'); }
+    else if(picked){ block.classList.add('wrong'); }
+  });
+  const score=`Score: ${correct} / ${total}`; const el=document.getElementById('quizScore'); if(el) el.textContent = score;
+}
+const checkQuizBtn = document.getElementById('checkQuiz'); if(checkQuizBtn) checkQuizBtn.onclick = gradeQuiz;
+
+// ---------- Export to Word (robust, with fallbacks) ----------
+function htmlEscape(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+function buildReportHTML(){
+  const name = (document.getElementById('student')?.value)||'Student';
+  const date = (document.getElementById('date')?.value)||'';
+  const hypo = (document.getElementById('hypo')?.value)||'';
+  const obs = {
+    shape: document.querySelector('[data-field="shape"]')?.innerText.trim()||'',
+    arrangement: document.querySelector('[data-field="arrangement"]')?.innerText.trim()||'',
+    color: document.querySelector('[data-field="color"]')?.innerText.trim()||'',
+  };
+  const a1 = (document.getElementById('q1')?.value)||'';
+  const a2 = (document.getElementById('q2')?.value)||'';
+  const a3 = (document.getElementById('q3')?.value)||'';
+  let img = '';
+  try{ img = document.getElementById('pad')?.toDataURL('image/png')||''; }catch(err){ img=''; }
+  const scoreTxt = document.getElementById('quizScore')?.textContent||'';
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lab Report</title></head><body>
+  <h2>Microscope Lab Report</h2>
+  <p><strong>Name:</strong> ${htmlEscape(name)} &nbsp; <strong>Date:</strong> ${htmlEscape(date)}</p>
+  <h3>Hypothesis</h3><p>${htmlEscape(hypo)}</p>
+  <h3>Observations</h3>
+  <table border="1" cellspacing="0" cellpadding="6"><tr><th>Feature</th><th>Your Description</th></tr>
+  <tr><td>Shape of Cells</td><td>${htmlEscape(obs.shape)}</td></tr>
+  <tr><td>Arrangement</td><td>${htmlEscape(obs.arrangement)}</td></tr>
+  <tr><td>Color</td><td>${htmlEscape(obs.color)}</td></tr>
+  </table>
+  <h3>Diagram</h3>${img?`<p><img src="${img}" style="max-width:640px"></p>`:'<p>(No diagram captured)</p>'}
+  <h3>Analysis & Discussion</h3>
+  <p><strong>Why 45° coverslip?</strong><br>${htmlEscape(a1)}</p>
+  <p><strong>Why iodine?</strong><br>${htmlEscape(a2)}</p>
+  <p><strong>Function of cell wall?</strong><br>${htmlEscape(a3)}</p>
+  ${scoreTxt?`<h3>Quick Quiz</h3><p>${htmlEscape(scoreTxt)}</p>`:''}
+  </body></html>`;
+  return {html, name};
+}
+function exportDoc(){
+  const {html, name} = buildReportHTML();
+  const safeName = (name||'Student').replace(/\s+/g,'_');
+  const msgEl = document.getElementById('exportMsg');
+  try{
+    // Try Blob approach first (most reliable)
+    const blob = new Blob([html], {type:'application/vnd.ms-word;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `Microscope-Lab-Report_${safeName}.doc`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    if(msgEl) msgEl.textContent = 'Report downloaded. If it does not open, use the Print button or Save As HTML.';
+  }catch(err){
+    // Fallback: open in a new tab/window so the user can File » Save As
+    const w = window.open('', '_blank');
+    if(w){ w.document.open(); w.document.write(html); w.document.close(); if(msgEl) msgEl.textContent = 'Opened report in a new tab. Use File → Save As (.html) or Print to PDF.'; }
+    else{ if(msgEl) msgEl.textContent = 'Popup blocked. Please enable popups for this site or use Print to PDF.' }
+  }
+}
+const exportBtn = document.getElementById('exportDoc'); if(exportBtn) exportBtn.addEventListener('click', exportDoc);
+
+// Print button (explicit binding improves reliability in some environments)
+const printBtn = document.getElementById('printBtn'); if(printBtn) printBtn.addEventListener('click', ()=>window.print());
+
+// ---------- Reset all ----------
+function resetAll(){
+  document.querySelectorAll('input[type="text"], input[type="date"], textarea').forEach(el=>el.value='');
+  document.querySelectorAll('[contenteditable][data-field]').forEach(el=>el.textContent='');
+  const padEl=document.getElementById('pad');
+  if(padEl){ const ctx=padEl.getContext('2d'); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,padEl.width,padEl.height); ctx.fillStyle='#111827'; }
+  const qs=document.getElementById('quizScore'); if(qs) qs.textContent='';
+  document.querySelectorAll('#quiz .q').forEach(b=>b.classList.remove('correct','wrong'));
+  const legendEl=document.getElementById('legend'); const infoEl=document.getElementById('partInfo');
+  if(legendEl) legendEl.innerHTML=''; if(infoEl) infoEl.innerHTML = `<p><span class="badge">Tip</span> Click a colored part to see its name and function. Then step through the <strong>Part-by-Part</strong> slides next.</p>`;
+  show(0);
+}
+const resetBtn = document.getElementById('resetAll'); if(resetBtn) resetBtn.addEventListener('click', resetAll);
+</script>
+</body>
+</html>
